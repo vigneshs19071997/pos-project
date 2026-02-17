@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { ShoppingCart, Package, BarChart3, Plus, Minus, Trash2, DollarSign, TrendingUp, Printer, Users, UserPlus, Search } from 'lucide-react';
+import { ShoppingCart, Package, BarChart3, Plus, Minus, Trash2, DollarSign, TrendingUp, Printer, Users, UserPlus, Search, Loader } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import Receipt from '@/components/Receipt';
 
@@ -60,11 +60,19 @@ export default function Home() {
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
+  const [showProductModal, setShowProductModal] = useState(false);
   const [newCustomer, setNewCustomer] = useState({
     name: '',
     email: '',
     phone: '',
     address: '',
+  });
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    price: '',
+    category: '',
+    stock: '',
+    lowStockAlert: '',
   });
   
   const receiptRef = useRef<HTMLDivElement>(null);
@@ -76,7 +84,10 @@ export default function Home() {
     fetchSales();
   }, []);
 
+  const [loadingProducts, setLoadingProducts] = useState(false);
+
   const fetchProducts = async () => {
+    setLoadingProducts(true);
     try {
       const res = await fetch('/api/products');
       const data = await res.json();
@@ -85,6 +96,8 @@ export default function Home() {
       }
     } catch (error) {
       console.error('Error fetching products:', error);
+    } finally {
+      setLoadingProducts(false);
     }
   };
 
@@ -265,6 +278,42 @@ export default function Home() {
     }
   };
 
+  // Create product
+  const createProduct = async () => {
+    if (!newProduct.name || !newProduct.price || !newProduct.category || !newProduct.stock || !newProduct.lowStockAlert) {
+      alert('All fields are required');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newProduct.name,
+          price: parseFloat(newProduct.price),
+          category: newProduct.category,
+          stock: parseInt(newProduct.stock),
+          lowStockAlert: parseInt(newProduct.lowStockAlert),
+        }),
+      });
+
+      const data = await res.json();
+      
+      if (data.success) {
+        fetchProducts();
+        setShowProductModal(false);
+        setNewProduct({ name: '', price: '', category: '', stock: '', lowStockAlert: '' });
+        alert('Product created successfully');
+      } else {
+        alert('Failed to create product: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Error creating product:', error);
+      alert('Failed to create product');
+    }
+  };
+
   // Analytics
   const todaySales = sales.filter(sale => {
     const saleDate = new Date(sale.createdAt);
@@ -283,9 +332,22 @@ export default function Home() {
 
   const lowStockItems = products.filter(item => item.stock <= item.lowStockAlert);
 
+  const loader = () => (
+    loadingProducts ? (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/80">
+        <div className="flex flex-col items-center space-y-4">
+          <Loader className="w-16 h-16 text-purple-600 animate-spin" />
+          <span className="text-gray-700">Loading...</span>
+        </div>
+      </div>
+    ) : null
+  );
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hidden Receipt for Printing */}
+
+      { loader()}
       {lastSale && (
         <div style={{ display: 'none' }}>
           <Receipt
@@ -393,7 +455,7 @@ export default function Home() {
                           >
                             <div className="font-semibold text-gray-800">{product.name}</div>
                             <div className="text-sm text-gray-500">{product.category}</div>
-                            <div className="text-purple-600 font-bold mt-1">${product.price.toFixed(2)}</div>
+                            <div className="text-purple-600 font-bold mt-1">₹{product.price.toFixed(2)}</div>
                             <div className="text-xs text-gray-500 mt-1">Stock: {product.stock}</div>
                           </button>
                         ))}
@@ -425,7 +487,7 @@ export default function Home() {
                               }`}
                             >
                               <div className="font-semibold text-gray-800">{product.name}</div>
-                              <div className="text-purple-600 font-bold mt-1">${product.price.toFixed(2)}</div>
+                              <div className="text-purple-600 font-bold mt-1">₹{product.price.toFixed(2)}</div>
                               <div className="text-xs text-gray-500 mt-1">Stock: {product.stock}</div>
                             </button>
                           ))}
@@ -539,7 +601,7 @@ export default function Home() {
                       <div key={item._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                         <div className="flex-1">
                           <div className="font-medium text-gray-800">{item.name}</div>
-                          <div className="text-sm text-gray-600">${item.price.toFixed(2)} each</div>
+                          <div className="text-sm text-gray-600">₹{item.price.toFixed(2)} each</div>
                         </div>
                         <div className="flex items-center space-x-2">
                           <button
@@ -570,15 +632,15 @@ export default function Home() {
                 <div className="border-t pt-4 space-y-2">
                   <div className="flex justify-between text-gray-600">
                     <span>Subtotal:</span>
-                    <span>${subtotal.toFixed(2)}</span>
+                    <span>₹{subtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Tax (8%):</span>
-                    <span>${tax.toFixed(2)}</span>
+                    <span>₹{tax.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-xl font-bold text-gray-800 pt-2 border-t">
                     <span>Total:</span>
-                    <span>${total.toFixed(2)}</span>
+                    <span>₹{total.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -605,7 +667,7 @@ export default function Home() {
                     {amountPaid && parseFloat(amountPaid) >= total && (
                       <div className="mt-2 text-sm">
                         <span className="text-gray-600">Change: </span>
-                        <span className="font-bold text-green-600">${change.toFixed(2)}</span>
+                        <span className="font-bold text-green-600">₹{change.toFixed(2)}</span>
                       </div>
                     )}
                   </div>
@@ -665,7 +727,7 @@ export default function Home() {
                         {customer.totalPurchases}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-semibold">
-                        ${customer.totalSpent.toFixed(2)}
+                        ₹{customer.totalSpent.toFixed(2)}
                       </td>
                     </tr>
                   ))}
@@ -691,8 +753,15 @@ export default function Home() {
             )}
 
             <div className="bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="p-6 border-b">
+              <div className="p-6 border-b flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-gray-800">Inventory Management</h2>
+                <button
+                  onClick={() => setShowProductModal(true)}
+                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  Add New Product
+                </button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -715,7 +784,7 @@ export default function Home() {
                           {product.category}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                          ${product.price.toFixed(2)}
+                          ₹{product.price.toFixed(2)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                           {product.stock}
@@ -753,7 +822,7 @@ export default function Home() {
                   <div>
                     <p className="text-gray-600 text-sm">Today&apos;s Revenue</p>
                     <p className="text-3xl font-bold text-gray-800 mt-1">
-                      ${todayRevenue.toFixed(2)}
+                      ₹{todayRevenue.toFixed(2)}
                     </p>
                   </div>
                   <DollarSign className="w-12 h-12 text-green-500" />
@@ -775,7 +844,7 @@ export default function Home() {
                   <div>
                     <p className="text-gray-600 text-sm">Avg Order Value</p>
                     <p className="text-3xl font-bold text-gray-800 mt-1">
-                      ${avgOrderValue.toFixed(2)}
+                      ₹{avgOrderValue.toFixed(2)}
                     </p>
                   </div>
                   <TrendingUp className="w-12 h-12 text-purple-500" />
@@ -821,7 +890,7 @@ export default function Home() {
                             {sale.paymentMethod}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                            ${sale.total.toFixed(2)}
+                            ₹{sale.total.toFixed(2)}
                           </td>
                         </tr>
                       ))}
@@ -879,6 +948,114 @@ export default function Home() {
                   onClick={() => {
                     setShowCustomerModal(false);
                     setNewCustomer({ name: '', email: '', phone: '', address: '' });
+                  }}
+                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Modal */}
+      {showProductModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <h3 className="text-xl font-bold mb-4">Add New Product</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700">Product Name *</label>
+                <input
+                  type="text"
+                  placeholder="Enter product name"
+                  value={newProduct.name}
+                  onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mt-1"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Category *</label>
+                <div className="flex gap-2 mt-1">
+                  <select
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="">Select or create category</option>
+                    {Object.keys(categoryBreakdown).map(category => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {newProduct.category && !Object.keys(categoryBreakdown).includes(newProduct.category) && (
+                  <p className="text-xs text-blue-600 mt-1">✓ New category: "{newProduct.category}" will be created</p>
+                )}
+                {!newProduct.category && (
+                  <p className="text-xs text-gray-500 mt-1">Or type a new category name in the dropdown</p>
+                )}
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 text-xs">Or enter new category</label>
+                <input
+                  type="text"
+                  placeholder="Enter new category..."
+                  value={newProduct.category}
+                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mt-1"
+                  list="categories"
+                />
+                <datalist id="categories">
+                  {Object.keys(categoryBreakdown).map(category => (
+                    <option key={category} value={category} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Price *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="e.g., 2.50"
+                  value={newProduct.price}
+                  onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mt-1"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Stock Quantity *</label>
+                <input
+                  type="number"
+                  placeholder="e.g., 100"
+                  value={newProduct.stock}
+                  onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mt-1"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Low Stock Alert Level *</label>
+                <input
+                  type="number"
+                  placeholder="e.g., 20"
+                  value={newProduct.lowStockAlert}
+                  onChange={(e) => setNewProduct({ ...newProduct, lowStockAlert: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mt-1"
+                />
+              </div>
+              <div className="flex gap-2 mt-6">
+                <button
+                  onClick={createProduct}
+                  className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+                >
+                  Add Product
+                </button>
+                <button
+                  onClick={() => {
+                    setShowProductModal(false);
+                    setNewProduct({ name: '', price: '', category: '', stock: '', lowStockAlert: '' });
                   }}
                   className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
                 >

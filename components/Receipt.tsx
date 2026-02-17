@@ -86,8 +86,8 @@ const Receipt = React.forwardRef<HTMLDivElement, ReceiptProps>((props, ref) => {
               <tr key={index} className="border-b border-gray-200">
                 <td className="py-2">{item.productName}</td>
                 <td className="text-center py-2">{item.quantity}</td>
-                <td className="text-right py-2">${item.price.toFixed(2)}</td>
-                <td className="text-right py-2">${item.total.toFixed(2)}</td>
+                <td className="text-right py-2">₹{item.price.toFixed(2)}</td>
+                <td className="text-right py-2">₹{item.total.toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
@@ -101,15 +101,15 @@ const Receipt = React.forwardRef<HTMLDivElement, ReceiptProps>((props, ref) => {
       <div className="mb-4 text-sm">
         <div className="flex justify-between mb-2">
           <span>Subtotal:</span>
-          <span>${subtotal.toFixed(2)}</span>
+          <span>₹{subtotal.toFixed(2)}</span>
         </div>
         <div className="flex justify-between mb-2">
           <span>Tax (8%):</span>
-          <span>${tax.toFixed(2)}</span>
+          <span>₹{tax.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-lg font-bold border-t-2 border-gray-400 pt-2">
           <span>TOTAL:</span>
-          <span>${total.toFixed(2)}</span>
+          <span>₹{total.toFixed(2)}</span>
         </div>
       </div>
 
@@ -118,12 +118,12 @@ const Receipt = React.forwardRef<HTMLDivElement, ReceiptProps>((props, ref) => {
         <div className="mb-4 text-sm">
           <div className="flex justify-between mb-1">
             <span>Amount Paid:</span>
-            <span>${amountPaid.toFixed(2)}</span>
+            <span>₹{amountPaid.toFixed(2)}</span>
           </div>
           {change !== undefined && change > 0 && (
             <div className="flex justify-between font-bold">
               <span>Change:</span>
-              <span>${change.toFixed(2)}</span>
+              <span>₹{change.toFixed(2)}</span>
             </div>
           )}
         </div>
